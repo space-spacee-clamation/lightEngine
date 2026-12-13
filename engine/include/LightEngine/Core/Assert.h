@@ -19,11 +19,11 @@
     #define LE_ASSERT(condition, ...) \
         do {                               \
             if(condition) break; \
-            LE_CORE_CRITICAL("Assertion Failed: '{}' at {}:{}",condition,__FILE__,__LINE__); \
+            LE_CORE_CRITICAL("Assertion Failed: '{}' at {}:{}",#condition,__FILE__,__LINE__); \
             LE_CORE_CRITICAL(__VA_ARGS__); \
             LE_DEBUGBREAK(); \
         } while (false)
 #else
     // Release 模式下：上面整块直接被剪掉，只留下一个什么都不做的空表达式
-    #define LE_CORE_ASSERT(condition, ...) ((void)0)
+    #define LE_ASSERT(condition, ...) ((void)0)
 #endif

@@ -5,29 +5,34 @@
 
 ---
 
-## 开工前 10 秒热身小修（Slice 1 收尾细节）
-- [ ] `engine/include/LightEngine/Core/Assert.h` 第 22 行：把 `condition` 改成 `#condition`（打印表达式源码字符串，且避免断言失败时二次求值）
-- [ ] `engine/include/LightEngine/Core/Assert.h` 第 28 行：把 Release 分支宏名 `LE_CORE_ASSERT` 改成 `LE_ASSERT`（与 Debug 分支一致，保证 Release 模式也能正常编译）
+## 开工前 10 秒热身小修（Slice 1 收尾细节 — 已完成）
+- [x] `engine/include/LightEngine/Core/Assert.h` 第 22 行：把 `condition` 改成 `#condition`（打印表达式源码字符串，且避免断言失败时二次求值）
+- [x] `engine/include/LightEngine/Core/Assert.h` 第 28 行：把 Release 分支宏名 `LE_CORE_ASSERT` 改成 `LE_ASSERT`（与 Debug 分支一致，保证 Release 模式也能正常编译）
 
 ---
 
 ## 当前阶段：`Phase 0 · Slice 2` — Platform/Window 封装与 OpenGL 4.6 上下文
 
-- **状态**：`待设计讨论`（下一会话从对齐 `Window.h` 契约与依赖隔离方案开始）
+- **状态**：`进行中（微步 2 完成，待进入微步 3 补齐剩余短方法并弹窗验证）`
 - **所属里程碑**：见 [PHASE_0.md](PHASE_0.md)
 
 ### 任务清单
-- [ ] 与 AI 对齐 `Platform/Window.h` 接口契约（`WindowProps` 结构体、构造函数/析构函数、禁用拷贝 `= delete`、`PollEvents`、`SwapBuffers`、`ShouldClose`、宽高查询）
-- [ ] 拍板 GLFW 隐藏方式（**Pimpl `std::unique_ptr<Impl>`** 或 **前向声明 `struct GLFWwindow;`**），确保 `Window.h` **绝对不 `#include <GLFW/glfw3.h>`**
-- [ ] 创建 `engine/include/LightEngine/Platform/Window.h` 和 `engine/src/Platform/Window.cpp`
-  - 初始化 GLFW（配置错误回调路由到 `LE_CORE_ERR`）
-  - 声明 OpenGL 4.6 Core Profile + Debug Context
-  - 创建窗口并绑定当前上下文、加载 GLAD（`gladLoadGLLoader`）
-  - 打印 GPU 信息（`GL_VENDOR` / `GL_RENDERER` / `GL_VERSION`）
-  - 开启 OpenGL 4.6 调试回调（`glDebugMessageCallback`），将驱动警告/错误自动接入 `LE_CORE_*`
-  - 实现析构清理（销毁窗口并按需终止 GLFW）
-- [ ] 将 `src/Platform/Window.cpp` 加入 `engine/CMakeLists.txt`
-- [ ] 在 `sandbox/src/main.cpp` 中创建窗口并跑起最小清屏循环，亲眼看到带背景色的窗口弹出并能流畅关闭与缩放
+- [x] 与 AI 对齐 `Platform/Window.h` 接口契约与职责边界（明确 `Window` 承担“窗口 + 纯呈现 Presentation”，绝不反向依赖 `Renderer`）
+- [x] 拍板 GLFW 隐藏方式（**前向声明 `struct GLFWwindow;`**），`Window.h` 已实现 **零 `#include <GLFW/glfw3.h>` / `<glad/glad.h>`**
+- [x] 创建 `engine/include/LightEngine/Platform/Window.h` 和 `engine/src/Platform/Window.cpp` 并完成构造与析构主干：
+  - [x] 初始化 GLFW（引用计数 `s_windowCount` 控制 `glfwInit` / `glfwTerminate`、注册错误回调）
+  - [x] 声明 OpenGL 4.6 Core Profile + Debug 模式下的 Debug Context
+  - [x] 创建窗口、绑定当前上下文（`glfwMakeContextCurrent`）、加载 GLAD（`gladLoadGLLoader`）、开启 VSync 与初始 `glViewport`
+  - [x] 实现析构清理（`glfwDestroyWindow` + 计数归零 `glfwTerminate`）
+- [ ] **下次开工第一件事（微步 3）**：
+  - [ ] 顺手小修：`Window.h` 中 `IsActive`/`GetWidth`/`GetHeight` 加 `const`、`m_Handle = nullptr;` 默认初始化；`Window.cpp` 中 `GLFWErrorCallback` 改用 `LE_CORE_ERR("GLFW Error ({}): {}", error, description);`（避免 `/W4` 未使用参数警告）
+  - [ ] 补齐 `Window.cpp` 剩余 6 个短方法：`IsActive`、`GetWidth`、`GetHeight`、`PollEvents`、`SwapBuffers`、`Clear`
+  - [ ] 将 `src/Platform/Window.cpp` 加入 `engine/CMakeLists.txt`
+  - [ ] 在 `sandbox/src/main.cpp` 中创建窗口（注意花括号作用域保证 `~Window()` 先于 `Log::Shutdown()`）并跑起最小清屏循环，亲眼看到带背景色的窗口弹出并可关闭
+- [ ] **微步 4（引擎级可观测性与缩放）**：
+  - [ ] 注册窗口缩放回调（`glfwSetWindowUserPointer` + `glfwSetFramebufferSizeCallback` 更新宽高与 `glViewport`）
+  - [ ] 打印 GPU 信息（`GL_VENDOR` / `GL_RENDERER` / `GL_VERSION`）
+  - [ ] 开启 OpenGL 4.6 调试回调（`glDebugMessageCallback`），将驱动警告/错误自动路由到 `LE_CORE_*`
 
 ### 完成标准（Definition of Done）
 1. `Window.h` 中无任何 GLFW / OpenGL 头文件泄露，且 `Window` 不可拷贝（`= delete`）。

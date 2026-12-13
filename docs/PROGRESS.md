@@ -7,7 +7,7 @@
 
 ## 当前状态总览
 
-- **当前阶段**：`Phase 0 · Slice 2 - Platform/Window 封装与 OpenGL 4.6 上下文`（Slice 1 已完成并推送）
+- **当前阶段**：`Phase 0 · Slice 2 - Platform/Window 封装与 OpenGL 4.6 上下文`（进行中：已完成 `Window` 接口设计与构造/析构主干，待补齐短方法并弹窗验证）
 - **语言与脚本**：`C++20` + `Lua 5.4 (sol2)`
 - **图形 API 选型**：**已拍板 — OpenGL 4.6 (DSA) 起步**（后续在 RHI 稳定后可扩展 Vulkan 后端）
 - **编译器工具链**：**已就绪并验证通过** — MSVC 19.38 (`O:\VS`) + CMake 4.0 + Ninja + VS Code 一键编译/F5 调试
@@ -23,6 +23,21 @@
 ---
 
 ## 会话日志
+
+### 2026-12-13（晚）— 推进 Phase 0 · Slice 2（Platform/Window 设计与 OpenGL 4.6 初始化主干）
+- **完成内容**：
+  - 修复 `engine/include/LightEngine/Core/Assert.h` 遗留的 2 处细节（`#condition` 与 Release 分支宏名 `LE_ASSERT`）。
+  - 升级 `AGENTS.md` 导师协作协议：明确“禁止以教学/示例名义变相代写”与“用户先设计、AI 后挑刺”的节奏。
+  - 完成 `Platform/Window` 的架构边界讨论与接口设计，拍板采用**前向声明 `struct GLFWwindow;`** 守住编译期防火墙，并明确 `Window` 仅承担“窗口 + 纯呈现（Presentation）”、绝不反向依赖 `Renderer`、在 Phase 0 避免过早拆分 `GraphicsContext`。
+  - 创建 `engine/include/LightEngine/Platform/Window.h` 与 `engine/src/Platform/Window.cpp`，亲手实现了 `Window` 构造函数（GLFW 引用计数初始化、OpenGL 4.6 Core + Debug Context Hint、创建窗口、绑定上下文、加载 GLAD、开启 VSync、初始 `glViewport`）和对称析构函数（`glfwDestroyWindow` + 计数归零 `glfwTerminate`）。
+- **学习收获**：
+  - 理解了编译期边界防火墙（前向声明 vs Pimpl、`std::unique_ptr<Impl>` 与不完整类型析构原理）。
+  - 掌握了 C++ 拷贝/移动语义与 Rule of Five（`= delete`）、`explicit` 防隐式转换、成员初始化列表 `: m_info(info)`、结构体 `const` 字段导致不可赋值的原因、以及 `std::string::c_str()` 跨 C API 零拷贝传参。
+  - 理解了 GLFW / GLAD / OpenGL 4.6 三者分工、双缓冲呈现（Presentation）与渲染器（Renderer）的架构边界、`glfwPollEvents` 操作系统消息队列模型，以及 `glfwInit` / `glfwTerminate` 成对生命周期管理。
+- **下一步计划**：
+  - 顺手修完 `Window.h` / `Window.cpp` 几处小细节（getter 加 `const`、`m_Handle = nullptr;`、`GLFWErrorCallback` 用 `LE_CORE_ERR`）。
+  - 补齐 `Window.cpp` 剩余 6 个短方法，加入 `engine/CMakeLists.txt` 并在 `sandbox/src/main.cpp` 中编译弹出第一个带背景色的窗口。
+  - 接入窗口缩放回调、GPU 信息打印与 OpenGL 4.6 Debug Callback，完成 Slice 2 Code Review。
 
 ### 2026-12-13 — 完成 Phase 0 · Slice 1（Core/Log 与 Core/Assert）
 - **完成内容**：
