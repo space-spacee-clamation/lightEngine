@@ -5,39 +5,42 @@
 
 ---
 
-## 当前阶段：`Phase 0 · Slice 1` — Core 日志与断言系统
+## 开工前 10 秒热身小修（Slice 1 收尾细节）
+- [ ] `engine/include/LightEngine/Core/Assert.h` 第 22 行：把 `condition` 改成 `#condition`（打印表达式源码字符串，且避免断言失败时二次求值）
+- [ ] `engine/include/LightEngine/Core/Assert.h` 第 28 行：把 Release 分支宏名 `LE_CORE_ASSERT` 改成 `LE_ASSERT`（与 Debug 分支一致，保证 Release 模式也能正常编译）
 
-- **状态**：`待动手实现`（设计与架构已对齐）
+---
+
+## 当前阶段：`Phase 0 · Slice 2` — Platform/Window 封装与 OpenGL 4.6 上下文
+
+- **状态**：`待设计讨论`（下一会话从对齐 `Window.h` 契约与依赖隔离方案开始）
 - **所属里程碑**：见 [PHASE_0.md](PHASE_0.md)
 
 ### 任务清单
-- [ ] 创建 `engine/include/LightEngine/Core/Log.h`
-  - 声明 `Log::Init()`、`Log::Shutdown()`
-  - 提供 `GetCoreLogger()`、`GetClientLogger()`（基于 `spdlog`）
-  - 定义引擎内部日志宏：`LE_CORE_TRACE / INFO / WARN / ERROR / CRITICAL`
-  - 定义上层应用日志宏：`LE_TRACE / INFO / WARN / ERROR / CRITICAL`
-- [ ] 创建 `engine/src/Core/Log.cpp`
-  - 实现 `Log::Init()`：配置带颜色和时间戳的输出格式，初始化 `Core` 与 `Client` 双通道，设级别为 `trace`
-  - 实现 `Log::Shutdown()`：显式置空释放两个 logger 指针
-- [ ] 创建 `engine/include/LightEngine/Core/Assert.h`
-  - 定义平台断点宏 `LE_DEBUGBREAK()`（MSVC 下使用 `__debugbreak()`）
-  - 定义 `LE_ASSERT(condition, ...)`（使用 `do { ... } while (false)` 包裹，失败时打印 `#condition`、`__FILE__`、`__LINE__` 与自定义消息并触发断点）
-  - 支持 Debug 启用、Release 关闭（例如基于 `#ifndef NDEBUG` 或 CMake 宏）
-- [ ] 更新 `engine/CMakeLists.txt`：将 `src/Core/Log.cpp` 加入 `LightEngine` 源文件列表
-- [ ] 更新 `sandbox/src/main.cpp`：调用 `Log::Init()` → 测试各级别日志宏 → 故意触发一次 `LE_ASSERT` 验证 VS Code F5 断点停在出事行 → 注释掉失败断言 → `Log::Shutdown()`
+- [ ] 与 AI 对齐 `Platform/Window.h` 接口契约（`WindowProps` 结构体、构造函数/析构函数、禁用拷贝 `= delete`、`PollEvents`、`SwapBuffers`、`ShouldClose`、宽高查询）
+- [ ] 拍板 GLFW 隐藏方式（**Pimpl `std::unique_ptr<Impl>`** 或 **前向声明 `struct GLFWwindow;`**），确保 `Window.h` **绝对不 `#include <GLFW/glfw3.h>`**
+- [ ] 创建 `engine/include/LightEngine/Platform/Window.h` 和 `engine/src/Platform/Window.cpp`
+  - 初始化 GLFW（配置错误回调路由到 `LE_CORE_ERR`）
+  - 声明 OpenGL 4.6 Core Profile + Debug Context
+  - 创建窗口并绑定当前上下文、加载 GLAD（`gladLoadGLLoader`）
+  - 打印 GPU 信息（`GL_VENDOR` / `GL_RENDERER` / `GL_VERSION`）
+  - 开启 OpenGL 4.6 调试回调（`glDebugMessageCallback`），将驱动警告/错误自动接入 `LE_CORE_*`
+  - 实现析构清理（销毁窗口并按需终止 GLFW）
+- [ ] 将 `src/Platform/Window.cpp` 加入 `engine/CMakeLists.txt`
+- [ ] 在 `sandbox/src/main.cpp` 中创建窗口并跑起最小清屏循环，亲眼看到带背景色的窗口弹出并能流畅关闭与缩放
 
 ### 完成标准（Definition of Done）
-1. 按 `Ctrl+Shift+B` **零警告**编译通过。
-2. 运行 `Sandbox.exe` 能清晰看到区分 `LIGHT`（Core）和 `APP`（Client）颜色格式的日志输出。
-3. 触发 `LE_ASSERT(false, "...")` 时打印精确的文件/行号/表达式，并在 F5 调试下准确中断。
-4. 通过 AI Code Review 后，做一次干净的 Git Commit（例如 `feat(core): add Log and LE_ASSERT`）。
+1. `Window.h` 中无任何 GLFW / OpenGL 头文件泄露，且 `Window` 不可拷贝（`= delete`）。
+2. 编译 **零警告**，运行 `Sandbox.exe` 弹出窗口，控制台打印出本机显卡与 OpenGL 4.6 版本信息。
+3. 窗口响应关闭按钮（`X`），退出时按 `~Window -> Log::Shutdown()` 逆序干净释放无报错。
+4. 通过 AI Code Review 后提交 Git（例如 `feat(platform): add Window wrapper and OpenGL 4.6 context`）。
 
 ### 本切片重点修炼的系统思维
-- **显式生命周期**：为什么必须有对称的 `Log::Init()` / `Log::Shutdown()`，而不是隐式局部 `static` 单例？
-- **Fail-Fast 原则**：哪些情况该用 `LE_ASSERT` 直接炸停，哪些情况该打 `LE_ERROR` 并优雅恢复？
-- **头文件最小依赖**：`Assert.h` 与 `Log.h` 避免引入无关头文件，防止编译时间雪球越滚越大。
+- **编译期边界防火墙**：亲手落地 Pimpl 或前向声明，把 `GLFW` 与 `GLAD` 锁死在引擎 `.cpp` 内部。
+- **RAII 与禁止拷贝（Rule of Five）**：为什么持有 OS/GPU 资源的类必须显式 `= delete` 拷贝构造与拷贝赋值？
+- **可观测性前置**：为什么第一时间接入 `glDebugMessageCallback`，而不是等以后黑屏了再猜 OpenGL 哪里报错？
 
 ---
 
 ## 下一个待解锁切片
-- `Phase 0 · Slice 2`：`Platform/Window`（用 Pimpl 或前向声明隔离 GLFW，创建窗口并初始化 OpenGL 4.6 上下文）
+- `Phase 0 · Slice 3`：`Core/Timer` 与 `Application` 显式生命周期主循环

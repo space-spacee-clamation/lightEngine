@@ -15,15 +15,15 @@
 
 ---
 
-## Slice 1：Core — 日志与 Fail-Fast 断言（当前进行中）
-- [ ] 设计并实现 `Core/Log.h` & `Core/Log.cpp`（双通道 `Core` / `Client` + 显式 `Init` / `Shutdown`）
-- [ ] 设计并实现 `Core/Assert.h`（`LE_ASSERT` + `__debugbreak()` + 源码位置打印）
-- [ ] 在 `Sandbox` 中验证日志输出与 F5 断点触发
-- [ ] 完成 AI Code Review 并提交 Git
+## Slice 1：Core — 日志与 Fail-Fast 断言（已完成）
+- [x] 设计并实现 `Core/Log.h` & `Core/Log.cpp`（双通道 `System` / `Game` + 显式 `Init` / `Shutdown` + 返回引用零拷贝）
+- [x] 设计并实现 `Core/Assert.h`（`LE_ASSERT` + `__debugbreak()` + 源码位置打印）
+- [x] 在 `Sandbox` 中验证日志输出与断言编译运行通过
+- [x] 完成 AI Code Review 并提交 Git
 
 ---
 
-## Slice 2：Platform — Window 封装与 OpenGL 4.6 上下文
+## Slice 2：Platform — Window 封装与 OpenGL 4.6 上下文（当前进行中）
 - [ ] 设计 `Platform/Window.h` 接口（`WindowProps`、宽高/标题查询、`PollEvents`、`SwapBuffers`、`ShouldClose`）
 - [ ] 选定依赖隐藏方式（**Pimpl** 或 **前向声明**），确保 `Window.h` 中**零 `#include <GLFW/glfw3.h>`**
 - [ ] 在 `Platform/Window.cpp` 中实现 GLFW 初始化、OpenGL 4.6 Core Profile 创建、GLAD 加载与错误处理

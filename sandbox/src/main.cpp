@@ -1,6 +1,10 @@
 #include "LightEngine/Version.h"
+#include "LightEngine/Core/Log.h"
+#include "LightEngine/Core/Assert.h"
 int main() {
-    // Phase 0 环境连通性测试，后续将替换为你的 Application 启动入口
-    LightEngine::VerifyEnvironmentSmokeTest();
-    return 0;
+    LightEngine::Log::Init();
+    LE_CORE_DEBUG("Debug");
+    LE_ASSERT(1+1==2,"Must True");
+    // LE_ASSERT(false, "Testing assert with value {}", 42);
+    LightEngine::Log::Shutdown();
 }
