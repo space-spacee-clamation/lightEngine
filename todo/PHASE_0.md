@@ -33,12 +33,12 @@
 
 ---
 
-## Slice 3：Core/Timer 与 Application 显式生命周期主循环
-- [ ] 实现高精度计时器 `Core/Timer.h`（基于 `std::chrono::steady_clock`，计算 `deltaTime` 与总运行时间）
+## Slice 3：Core/Time 与 Application 显式生命周期主循环（进行中）
+- [x] 实现高精度硬件时钟门面 `Core/Time.h` & `Time.cpp`（基于 `std::chrono::steady_clock`，`friend class Application;` 锁死写权限，提供未钳制的 `GetRawDeltaTime()` 与 `GetTime()`，双配置零警告编译通过）
 - [ ] 实现 `Core/Application.h` & `Application.cpp`：
   - 严格对称的 `Init() -> Run() -> Shutdown()`
-  - 统一管理子系统初始化与逆序销毁（`Log -> Window -> ... -> ~Window -> ~Log`）
-  - 主循环框架：计时 → `PollEvents` → `OnUpdate(dt)` → 清屏与 `SwapBuffers`
-  - 防止调试断点回来时 `dt` 爆炸（`dt` 上限钳制 Clamping）
+  - 统一管理子系统初始化与逆序销毁（`Log -> Time -> Window -> ... -> ~Window -> ~Time -> ~Log`）
+  - 主循环框架：计时 → `dt` 上限钳制 → `OnUpdate(dt)` → 清屏与 `SwapBuffers` → `PollEvents`
+  - 防止调试断点回来时 `dt` 爆炸（`dt` 上限钳制 Clamping 留在 `Application` 策略层）
 - [ ] 清理占位文件 `Version.h` / `Version.cpp`
 - [ ] 完成 AI Code Review，更新 `docs/PROGRESS.md`，宣告 **Phase 0 毕业**！

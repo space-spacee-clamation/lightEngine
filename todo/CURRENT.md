@@ -5,20 +5,22 @@
 
 ---
 
-## 当前阶段：`Phase 0 · Slice 3` — `Core/Timer` 与 `Application` 显式生命周期主循环
+## 当前阶段：`Phase 0 · Slice 3` — `Core/Time` 与 `Application` 显式生命周期主循环
 
-- **状态**：`待启动（Slice 2 已验收并提交，本切片完成后宣告 Phase 0 毕业！）`
+- **状态**：`进行中（微步 1 Core/Time 已完成并双配置零警告编译通过；下一步启动微步 2 Application 主循环！）`
 - **所属里程碑**：见 [PHASE_0.md](PHASE_0.md)
 
 ### 任务清单
-- [ ] **微步 1 — 高精度计时器 `Core/Timer`**：
-  - [ ] 与 AI 对齐 `Core/Timer.h` 接口设计（为什么选 `std::chrono::steady_clock` 而不是 `system_clock`？`float` vs `double` 精度权衡？）
-  - [ ] 实现 `Timer`（支持计算单帧 `deltaTime`、总运行时间 `elapsed`，并思考防断点 `dt` 爆炸的 Clamping 应该放在 `Timer` 还是 `Application`）
+- [x] **微步 1 — 高精度硬件时钟门面 `Core/Time`**：
+  - [x] 梳理引擎三层时间数据流模型（硬件时钟测量 → 主循环策略与固定步长累加器 → 上层消费 `dt`），明确定时回调注册表属于未来 `Scene` 层而非全局 `Core/Time`
+  - [x] 拍板 `Core/Time` 架构边界：全局只读静态门面 + `private` + `friend class Application;` 锁死写权限，严格分离机制与策略（`GetRawDeltaTime()` 只给原始硬件耗时，钳制策略交由 `Application`）
+  - [x] 实现 `engine/include/LightEngine/Core/Time.h` 与 `engine/src/Core/Time.cpp`（基于 `std::chrono::steady_clock`、`s_Initialized` Fail-Fast 断言、`using` 类型别名），接入 `engine/CMakeLists.txt` 并通过 Debug + Release 零警告编译
+  - [ ] *(下次顺手微调，可选)*：`GetTime()` 升级为 `double` 防长时运行精度漂移、补齐 `Shutdown()` 对称契约与 `Reset()` 的 `LE_ASSERT(s_Initialized, ...)`、`Tick()` 缓存 `s_RawDeltaTime`、类型别名去全大写宏风格
 - [ ] **微步 2 — `Application` 显式生命周期与主循环**：
-  - [ ] 与 AI 对齐 `Core/Application.h` 接口契约与分层边界（`Init() -> Run() -> Shutdown()`，谁拥有 `Window`？`Sandbox` 如何把业务更新钩子 `OnUpdate(float dt)` 挂进引擎主循环？）
+  - [ ] 与 AI 对齐 `Core/Application.h` 接口契约与分层边界（`Init() -> Run() -> Shutdown()`，谁拥有 `Window`？`Sandbox` 如何把业务更新钩子 `OnUpdate(float dt)` 挂进引擎主循环？是否顺手收紧 `Log::Init/Shutdown` 权限？）
   - [ ] 实现 `engine/include/LightEngine/Core/Application.h` 与 `engine/src/Core/Application.cpp`：
-    - [ ] 显式初始化与严格对称逆序销毁（`Log -> Window -> ... -> ~Window -> Log::Shutdown`）
-    - [ ] 主循环框架：计时 + `dt` 上限钳制 → `OnUpdate(dt)` → 清屏与 `SwapBuffers` → `PollEvents`
+    - [ ] 显式初始化与严格对称逆序销毁（`Log -> Time -> Window -> ... -> ~Window -> Time::Shutdown -> Log::Shutdown`）
+    - [ ] 主循环框架：`Time::Tick()` + `Application` 层 `dt` 上限钳制 → `OnUpdate(dt)` → 清屏与 `SwapBuffers` → `PollEvents`
     - [ ] 定期输出 FPS / 帧耗时统计（控制台日志或窗口标题）
 - [ ] **微步 3 — Phase 0 毕业收尾**：
   - [ ] 重构 `sandbox/src/main.cpp` 使用 `Application` 骨架

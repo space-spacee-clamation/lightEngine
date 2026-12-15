@@ -7,7 +7,7 @@
 
 ## 当前状态总览
 
-- **当前阶段**：`Phase 0 · Slice 3 - Core/Timer 与 Application 显式生命周期主循环`（待启动；`Slice 2` 已完成并提交）
+- **当前阶段**：`Phase 0 · Slice 3 - Core/Time 与 Application 显式生命周期主循环`（进行中：`微步 1 Core/Time` 已完成并双配置零警告编译通过；下一步推进 `微步 2 Application`）
 - **语言与脚本**：`C++20` + `Lua 5.4 (sol2)`
 - **图形 API 选型**：**已拍板 — OpenGL 4.6 (DSA) 起步**（后续在 RHI 稳定后可扩展 Vulkan 后端）
 - **编译器工具链**：**已就绪并验证通过** — MSVC 19.38 (`O:\VS`) + CMake 4.0 + Ninja + VS Code 一键编译/F5 调试
@@ -23,6 +23,22 @@
 ---
 
 ## 会话日志
+
+### 2026-12-15（晚）— 推进 Phase 0 · Slice 3（Core/Time 系统架构设计与落地）
+- **完成内容**：
+  - 从第一性原理梳理了游戏引擎**三层时间数据流模型**（Layer 1 硬件单调时钟测量 → Layer 2 主循环策略与固定步长累加器 → Layer 3 只消费 `dt` 的物理/动画/场景定时调度器），明确未来“注册定时回调”的 `TimerManager` 必须归属 `Scene` 层而非全局 `Core/Time`。
+  - 拍板采用**全局只读静态门面 `Core/Time` + 严格机制与策略分离**方案：对外只暴露原始硬件时间 `GetRawDeltaTime()` 与 `GetTime()`，不做业务级 `dt` 钳制（将钳制策略明确留给 `Application`）；将 `Init()` / `Reset()` / `Tick()` 锁进 `private:` 并通过前向声明 + `friend class Application;` 限定写入权限。
+  - 亲手实现 `engine/include/LightEngine/Core/Time.h` 与 `engine/src/Core/Time.cpp`（隐藏 `<chrono>` 到 `.cpp` 匿名命名空间、基于 `std::chrono::steady_clock` 存整数 `TimePoint` 先相减再转浮点、`s_Initialized` 配合 `LE_ASSERT` 做 Fail-Fast 检查）。
+  - 将 `src/Core/Time.cpp` 接入 `engine/CMakeLists.txt`，验证 **Debug + Release 双配置 0 警告编译通过**。
+- **学习收获**：
+  - 理解了游戏引擎中**单一权威时间源 + 向下分发 `dt`**的价值，以及物理 `FixedUpdate`（**固定步长累加器 Fixed Timestep Accumulator** 与 **死亡螺旋 Spiral of Death**）如何与渲染帧解耦。
+  - 厘清了为什么不能把 Gameplay 定时回调塞进全局 `Core/Time`（4 大雷区：切场景野指针 Use-After-Free、暂停与编辑器冲突、帧内执行时序失控与重入迭代器失效、静态析构顺序崩溃）。
+  - 掌握了 C++ `<chrono>` 核心三要素（`steady_clock` vs `system_clock`、`time_point`、`duration`）、**“存 64 位整数时刻，先相减再转浮点”**防止 IEEE 754 精度坍塌的铁律，以及 C++20 日历/时区 API（`zoned_time`、`year_month_day`、`hh_mm_ss`）。
+  - 掌握了 C++ `friend` 权限控制（单向性、不可传递、**不可继承**——子类 `SandboxApp` 无法越权调用 `Time` 私有方法）、`using` / `constexpr` 替代 `#define`，以及值类型 `TimePoint` 与指针 `nullptr` 的语义区别。
+- **下一步计划**：
+  - *(可选顺手微调 `Core/Time`)*：`GetTime()` 返回值升级为 `double`、`Reset()` 补 `LE_ASSERT(s_Initialized, ...)`、补齐对称 `Shutdown()`、`Tick()` 缓存 `s_RawDeltaTime`、类型别名去全大写宏风格。
+  - 开启 **Slice 3 · 微步 2**：从系统设计视角对齐并亲手实现 `Core/Application`（显式 `Init -> Run -> Shutdown`、子系统严格逆序销毁、主循环 `dt` 上限钳制与 `OnUpdate(float dt)` 控制反转边界，顺便决定是否收紧 `Log::Init/Shutdown` 权限）。
+  - 开启 **Slice 3 · 微步 3**：重构 `sandbox/src/main.cpp`，清理占位 `Version.h/cpp`，完成 Phase 0 毕业验收。
 
 ### 2026-12-15 — 完成 Phase 0 · Slice 2（Platform/Window 完整闭环、缩放回调与 OpenGL 4.6 可观测性）
 - **完成内容**：

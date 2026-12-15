@@ -1,6 +1,7 @@
 add_library(LightEngine STATIC
     src/Version.cpp
     src/Core/Log.cpp
+    src/Core/Time.cpp
     src/Platform/Window.cpp
 )
 
