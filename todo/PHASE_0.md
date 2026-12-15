@@ -23,13 +23,13 @@
 
 ---
 
-## Slice 2：Platform — Window 封装与 OpenGL 4.6 上下文（当前进行中）
-- [ ] 设计 `Platform/Window.h` 接口（`WindowProps`、宽高/标题查询、`PollEvents`、`SwapBuffers`、`ShouldClose`）
-- [ ] 选定依赖隐藏方式（**Pimpl** 或 **前向声明**），确保 `Window.h` 中**零 `#include <GLFW/glfw3.h>`**
-- [ ] 在 `Platform/Window.cpp` 中实现 GLFW 初始化、OpenGL 4.6 Core Profile 创建、GLAD 加载与错误处理
-- [ ] 打印显卡驱动信息（Vendor / Renderer / OpenGL Version）并设置清屏颜色验证画面
-- [ ] 开启 OpenGL 4.6 Debug Callback（`glDebugMessageCallback`），让驱动错误自动路由到 `LE_CORE_ERROR`
-- [ ] 完成 AI Code Review 并提交 Git
+## Slice 2：Platform — Window 封装与 OpenGL 4.6 上下文（已完成）
+- [x] 设计 `Platform/Window.h` 接口（`WindowInfo`、宽高/活跃查询、`PollEvents`、`SwapBuffers`、`Clear`）
+- [x] 选定依赖隐藏方式（**前向声明 `struct GLFWwindow;`**），确保 `Window.h` 中**零 `#include <GLFW/glfw3.h>`**
+- [x] 在 `Platform/Window.cpp` 中实现 GLFW 初始化、OpenGL 4.6 Core Profile 创建、GLAD 加载、运行时致命错误处理与窗口缩放回调
+- [x] 打印显卡驱动信息（Vendor / Renderer / OpenGL Version）并设置清屏颜色验证画面
+- [x] 开启 OpenGL 4.6 Debug Callback（`glDebugMessageCallback`），让驱动错误自动路由到 `LE_CORE_*`
+- [x] 完成 AI Code Review（Debug + Release 双配置零警告）并提交 Git
 
 ---
 

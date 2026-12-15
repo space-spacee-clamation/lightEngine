@@ -1,6 +1,7 @@
 add_library(LightEngine STATIC
     src/Version.cpp
-    src/Core/Log.cpp 
+    src/Core/Log.cpp
+    src/Platform/Window.cpp
 )
 
 add_library(LightEngine::Engine ALIAS LightEngine)

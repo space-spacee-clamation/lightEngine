@@ -7,7 +7,7 @@ namespace LightEngine
 {
     struct WindowInfo
     {
-        std::string Title="LightEngineDefaltWindow";
+        std::string Title = "LightEngineDefaultWindow";
         int Width=1920;
         int Height=1080;
     };
@@ -18,9 +18,9 @@ namespace LightEngine
         //Init 
         explicit Window(const WindowInfo& info);
         ~Window();
-        bool IsActive();
-        int GetWidth();
-        int GetHeight();
+        bool IsActive() const;
+        int GetWidth() const;
+        int GetHeight() const;
         // 独占 OS 窗口与 GL 上下文：禁止拷贝，也禁止移动
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
@@ -35,6 +35,7 @@ namespace LightEngine
 
         private:
         WindowInfo m_info;
-        GLFWwindow* m_Handle;
+        GLFWwindow* m_Handle= nullptr;
+        static void OnBufferSizeChange(GLFWwindow* window, int width, int height);
     }; 
 }

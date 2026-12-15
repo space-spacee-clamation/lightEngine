@@ -7,7 +7,7 @@
 
 ## 当前状态总览
 
-- **当前阶段**：`Phase 0 · Slice 2 - Platform/Window 封装与 OpenGL 4.6 上下文`（进行中：已完成 `Window` 接口设计与构造/析构主干，待补齐短方法并弹窗验证）
+- **当前阶段**：`Phase 0 · Slice 3 - Core/Timer 与 Application 显式生命周期主循环`（待启动；`Slice 2` 已完成并提交）
 - **语言与脚本**：`C++20` + `Lua 5.4 (sol2)`
 - **图形 API 选型**：**已拍板 — OpenGL 4.6 (DSA) 起步**（后续在 RHI 稳定后可扩展 Vulkan 后端）
 - **编译器工具链**：**已就绪并验证通过** — MSVC 19.38 (`O:\VS`) + CMake 4.0 + Ninja + VS Code 一键编译/F5 调试
@@ -23,6 +23,21 @@
 ---
 
 ## 会话日志
+
+### 2026-12-15 — 完成 Phase 0 · Slice 2（Platform/Window 完整闭环、缩放回调与 OpenGL 4.6 可观测性）
+- **完成内容**：
+  - 补齐 `Window.h` / `Window.cpp` 全部核心方法：`IsActive`、`GetWidth`、`GetHeight`（全补 `const` 限定符）、`PollEvents`、`SwapBuffers`、`Clear`，并将 `src/Platform/Window.cpp` 加入 `engine/CMakeLists.txt`。
+  - 亲手实现 GLFW 窗口缩放回调桥接：`glfwSetWindowUserPointer(m_Handle, this)` + `private static Window::OnBufferSizeChange` + `glfwSetFramebufferSizeCallback`，同步高 DPI 真实像素尺寸与 `glViewport`（附带最小化 `0x0` 保护）。
+  - 接入启动时本机 GPU 信息打印（`GL_VENDOR` / `GL_RENDERER` / `GL_VERSION`）与 Debug 模式下的 OpenGL 4.6 同步调试回调（`glDebugMessageCallback` 分流到 `LE_CORE_*`，过滤 `NOTIFICATION`）。
+  - 在 `sandbox/src/main.cpp` 用独立局部作用域 `{ ... }` 保证 `~Window()` 先于 `Log::Shutdown()` 执行，成功弹出并运行首个 OpenGL 4.6 窗口。
+  - 根据 Release 构建实测捕获的 `C4189` 警告，将 `glfwInit` / `glfwCreateWindow` / `gladLoadGLLoader` 等关键外部依赖初始化检查升级为 Release 同样生效的运行时致命检查（`LE_CORE_CRITICAL` + 清理 + `std::abort()`），实现 **Debug + Release 双配置 0 警告**，完成 Code Review 并提交 Git。
+- **学习收获**：
+  - 理解了 C++ **Const-Correctness**（成员函数尾部 `const` 修饰隐藏 `this` 指针及其对上层 `const T&` 的传染性）。
+  - 踩坑并彻底掌握了 **Most Vexing Parse** 与 **C++17 强制复制消除（Guaranteed Copy Elision）**。
+  - 彻底打通了 **C 回调函数对接 C++ 对象的经典 UserPointer 桥接模式**（为什么非静态成员函数指针 `void (Window::*)(...)` 无法直接传给 C 回调、为什么需要 `static` 成员函数 + `void*` 寄存与 `static_cast` 还原，以及为什么这进一步证明了 `Window` 必须禁用移动语义）。
+  - 亲身验证了 **Assert（抓逻辑 Bug，Release 裁剪）与运行时致命错误处理（外部环境/硬件初始化失败，Release 必须保留）** 的工程边界。
+- **下一步计划**：
+  - 开启 **Phase 0 · Slice 3**：设计并亲手实现 `Core/Timer`（单调时钟高精度计时）与 `Application`（显式 `Init -> Run -> Shutdown` 主循环 + `dt` 钳制），清理占位 `Version` 文件，宣告 **Phase 0 毕业**！
 
 ### 2026-12-13（晚）— 推进 Phase 0 · Slice 2（Platform/Window 设计与 OpenGL 4.6 初始化主干）
 - **完成内容**：
